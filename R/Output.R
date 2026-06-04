@@ -55,17 +55,40 @@ Output2 <- function(x,
 #'   | **M-G** | Treatment-Moderation | `d.MRS ~ d.ammp8 * treatment` | Grouped Scatterplot, getrennte Regressionslinien | Übergeordnete H1 |
 #'   ")
 #'
+#'
+#'   x<- c("Hallo", rep("", 10), "Welt!")
+#'   Output(x)
+#'
 Output.character <-
   function(x, ...) {
-    pipes <-
-      sum(lengths(gregexpr("\\|", x)))
+   # cat("\nOutput.character\n")
 
-    if (pipes < 4)
+
+    if (length(x) > 1) {
+      # hier kommt ein Freitext
+      lbl <-  attr(x, "label")
+      if (is.null(lbl))
+        lbl <- "Text"
+      x <- c(lbl, x)
+      pipes <- 10
+
+    } else{
+      # hier kommt eine Tabelle oder ein Text
+      pipes <-
+        sum(lengths(gregexpr("\\|", x)))
+    }
+
+
+    if (pipes < 4){
       Text(x)
+      }
     else {
       x <- gsub("\n\\s*[-|\\s]+\n", "\n", x)
       x_1 <- gsub("[\n\t ]", "", x)
-      start_end <- (all(c(substr(x_1, 1, 1), substr(x_1, nchar(x_1), nchar(x_1))) == "|"))
+      start_end <-
+        all(
+          c(substr(x_1, 1, 1),
+            substr(x_1, nchar(x_1), nchar(x_1))) == "|")
 
       x <-  readr::read_delim(
         file = I(x),
@@ -75,8 +98,18 @@ Output.character <-
         # bereinigt Leerzeichen
         show_col_types = FALSE
       )
-      if (start_end)
+
+      if (start_end) {
+        # |a|b|c|
+        # |-|-|-|
+        # |1|2|3|
         x <- x[-c(1, ncol(x))]
+        x <-  x[-1, ]
+      }
+      # else {
+          # a|b|c
+          # 1|2|3
+      # }
 
       Output(x, ...)
 

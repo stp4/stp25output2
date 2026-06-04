@@ -229,6 +229,10 @@ sjPlot::tab_model(m1, m2) |>
   ")
 
 
+  x<- c("Hallo", rep("", 10), "Welt!")
+  Output(x)
+
+
 df1 <- data.frame(
 term = c("A", "B", "C", "D"),
 n = c(23, 14, 56, 2),
