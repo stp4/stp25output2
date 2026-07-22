@@ -66,7 +66,7 @@ Text.default<- function(x, ...){
 #'
 Text_md <- function(x, output = which_output()) {
 
-  print(output)
+ # print(output)
   if (output == "html") {
     HTML_DIF(markdown::mark_html(text = x, template = FALSE))
   }
@@ -83,8 +83,7 @@ Text_md <- function(x, output = which_output()) {
         append = TRUE)
   }
   else{
-    #  not tested
-    x
+    cat("\n\n", x, "\n\n", sep = "")
   }
 }
 
@@ -189,9 +188,15 @@ Text.character <- function(...,
     }
   }
   else if (output == "save_as_md") {
-    cat("\n\n",
-        msg,
-        "\n\n",
+
+    style <-ifelse(style == 0, "",
+            ifelse( style== 1, "# ",
+            ifelse( style== 2, "## ",
+            ifelse( style== 3, "### ",
+            ifelse( style== 4, "### ",
+            ifelse( style== 5, "#### ",""))))))
+
+    cat("\n\n",style, msg,"\n\n",
         file = HTMLGetFile(),
         sep = "",
         append = TRUE)

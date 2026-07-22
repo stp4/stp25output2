@@ -102,6 +102,17 @@ SavePlot <- function(caption = "",
 
   cat("\n w = ", w, ", h = ", h, ", res = ", res, "\n")
 
+
+  #'
+  #'fig-dpi: 300
+ # fig-width: 6
+#  fig-height: 4
+  #'
+  #'
+
+
+
+
   if (output == "html") {
     GraphFileName <- paste0(abb$GraphFileName, ".png")
     # resulution
@@ -140,6 +151,30 @@ SavePlot <- function(caption = "",
     )
     #  HTML_S(abb$GraphFileName)
     HTML_BR()
+  }
+  else if(output == "save_as_md") {
+
+
+    flpth <- paste0(get_opt("fig_folder"), abb$GraphFileName, ".png")
+    flpth <- file.path(dirname(HTMLGetFile()), flpth)
+
+    grDevices::dev.print(
+      device = grDevices::png,
+      file = flpth,
+      width = Width,
+      height = Height,
+      pointsize = 12,
+      bg =  "white",
+      res = res  # res liefert unerwartete Ergebnisse
+    )
+
+    cat(
+      "\n\n![", abb$HtmlCaption, "](", flpth, "){width=",
+      Width, " height=",Height, "}\n\n",
+      file = HTMLGetFile(),
+      sep = "",
+      append = TRUE)
+
   }
   else if (output == "docx") {
     if (!file.exists(get_opt("fig_folder"))) {

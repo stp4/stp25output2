@@ -3,6 +3,8 @@
 \name{Text}
 \alias{Text}
 \alias{Text.default}
+\alias{Text_md}
+\alias{Text_table}
 \alias{Text.character}
 \alias{Text.data.frame}
 \alias{Head}
@@ -22,6 +24,10 @@
 Text(x, ...)
 
 \method{Text}{default}(x, ...)
+
+Text_md(x, output = which_output())
+
+Text_table(x, ...)
 
 \method{Text}{character}(..., style = 0, char = "-", output = which_output())
 
@@ -76,12 +82,12 @@ Sonstige(x, ..., prefix = "Sonstige:")
 
 \item{...}{namen der Librarys}
 
+\item{output}{html oder text}
+
 \item{style}{0 = p oder normaler Text 2 = h2 also Ueberschrift bei
 Consolen-Ausgabe}
 
 \item{char}{ist nicht zu Verwenden Text Trennzeichen bei Consolen-Ausgabe}
-
-\item{output}{html oder text}
 
 \item{include.levels, include.labels, include.code}{levels mit ausgeben default = FALSE}
 
@@ -129,6 +135,28 @@ Text("hallo", "ich bin ein Test")
 ###HTMLplot( Caption="Look at this curve!")
 #End()
 }
+# Text_md Konvertierung zu HTML (als String)
+input <- "
+Nachfolgend sind die Freitextantworten den Modulen aus der Tabelle zugeordnet und in **positive Aspekte**, **Kritikpunkte** und **Schlüsselbegriffe** verdichtet. Die Analyse basiert auf den vorliegenden Freitextkommentaren.
+
+## 1. Skills-Training (Notfallsonographiekurs)
+
+### Positive Kommentare
+* Hoher Praxisbezug.
+* Sono-Theoriekurs wird ausdrücklich gelobt.
+* Wunsch nach Ausbau statt Reduktion.
+
+
+| a | b | c |
+|---|---|---|
+|  1|  2|  3|
+|  4|  5|  6|
+|  7|  8|  9|
+
+"
+
+Text_md(input)
+
 \dontrun{
 
 m <- data.frame(

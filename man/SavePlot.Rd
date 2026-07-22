@@ -118,4 +118,8 @@ cowplot::plot_grid(
 #   save_my_plot(p)
 
 
+
+fig-dpi: 300
+
+
 }
