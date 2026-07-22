@@ -34,21 +34,26 @@ Projekt <- function(myformat = "",
   cat("Projekt: ", Projektname, "\nWd: ", getwd(), "\n")
   set.seed(0815)
   path <- "test.R"
+ # save_as_md <- FALSE
 
-  if (!is.null(sys.calls())) {
+  if (!is.null(sys.calls()))
     path <- tolower(as.character(sys.call(1))[2])
-  }
 
-  if(is.null(myformat)) {
+  if (is.null(myformat)) {
     path <- "test.txt"
     myformat <- "text"
-  }else{
+  } else{
     myformat <- tolower(myformat)
-    }
+  }
+# cat("\n which_output: ")
+#   print(which_output())
+#   cat("\n")
 
   is_r_file <- grepl("\\.r$", path, perl = TRUE, ignore.case = TRUE)
   is_not_knit <- which_output() %in% c("text",	"html")
 
+
+ # cat("\n input:", is_r_file, is_not_knit, "\n" )
 
   if (is_r_file & is_not_knit) {
     if (myformat == "html") {
@@ -57,11 +62,42 @@ Projekt <- function(myformat = "",
         datum = datum
       )
     }
+    else  if (grepl("\\.md", myformat)) {
+
+      projekt_settings(withprompt="> ",
+                       extension = "save_as_md",
+                       file = myformat
+                       )
+
+      cat("---
+output:
+  html_document: default
+---\n\n", file = HTMLGetFile(), append = FALSE)
+
+
+
+    }
+    else  if (grepl("\\.qmd", myformat)) {
+
+      projekt_settings(withprompt="> ",
+                       extension = "save_as_md",
+                       file = myformat
+      )
+
+      cat("---
+format: html
+---\n\n", file = HTMLGetFile(), append = FALSE)
+
+
+
+    }
+
     else{
         projekt_settings(withprompt="> ")
     }
 
-  } else   {
+  }
+  else   {
     Rmd_Start(
       myformat = if(myformat=="") which_output() else myformat,
       Projektname = Projektname,

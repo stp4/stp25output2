@@ -207,9 +207,12 @@ Output.data.frame <-
            ...) {
 
  #   cat("\n   in Output \n")
-    if (nrow(x) == 0)
+    if (nrow(x) == 0){
+      warnings("Achtung hier hast du mir einen lehren data.frame uebergeben??")
       return(NULL)
+      }
 
+  input_x <- x
   if(!is.null(select)) x <- x[select]
   if(!is.null(row)) x <- x[row,]
 
@@ -415,6 +418,19 @@ Output.data.frame <-
       if (is.character(note))
         Text(note)
     }
+     else if (output == "save_as_md") {
+       x <- cleanup_nbsp(x)
+       p_table <-  knitr::kable(x, format = "pipe")
+       cat(p_table,
+           file = HTMLGetFile(),
+           sep = "\n",
+           append = TRUE)
+       if (is.character(note) & note !=  "")
+         cat("\n: ", caption,
+             "\n",  note, "\n\n", file = HTMLGetFile(), sep ="", append = TRUE)
+       else
+         cat("\n: ", caption, "\n\n", file = HTMLGetFile(), sep ="", append = TRUE)
+     }
     else{
       x <- cleanup_nbsp(x)
 
@@ -439,7 +455,7 @@ Output.data.frame <-
         cat("\n", note, "\n\n")
     }
 
-    invisible(x)
+    invisible(input_x)
   }
 
 #' @rdname Output

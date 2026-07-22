@@ -36,6 +36,64 @@ Text.default<- function(x, ...){
   print(class(x))
 }
 
+
+#' @rdname Text
+#'
+#' @export
+#'
+#' @examples
+#' # Text_md Konvertierung zu HTML (als String)
+#' input <- "
+#' Nachfolgend sind die Freitextantworten den Modulen aus der Tabelle zugeordnet und in **positive Aspekte**, **Kritikpunkte** und **Schlüsselbegriffe** verdichtet. Die Analyse basiert auf den vorliegenden Freitextkommentaren.
+#'
+#' ## 1. Skills-Training (Notfallsonographiekurs)
+#'
+#' ### Positive Kommentare
+#' * Hoher Praxisbezug.
+#' * Sono-Theoriekurs wird ausdrücklich gelobt.
+#' * Wunsch nach Ausbau statt Reduktion.
+#'
+#'
+#' | a | b | c |
+#' |---|---|---|
+#' |  1|  2|  3|
+#' |  4|  5|  6|
+#' |  7|  8|  9|
+#'
+#' "
+#'
+#' Text_md(input)
+#'
+Text_md <- function(x, output = which_output()) {
+
+  print(output)
+  if (output == "html") {
+    HTML_DIF(markdown::mark_html(text = x, template = FALSE))
+  }
+  else if (output == "markdown" | output == "markdown_html") {
+    #  not tested
+    markdown::mark_html(text = x, template = FALSE)
+  }
+  else if (output == "save_as_md") {
+    cat("\n\n",
+        x,
+        "\n\n",
+        file = HTMLGetFile(),
+        sep = "",
+        append = TRUE)
+  }
+  else{
+    #  not tested
+    x
+  }
+}
+
+#' @rdname Text
+#'
+#' @export
+Text_table <- Output.character
+
+
 #' @rdname Text
 #'
 #' @export
@@ -114,6 +172,8 @@ Text.character <- function(...,
 
   if(grepl("\n#' ", msg))  msg <- gsub("\n#' ", " ", msg)
 
+
+
   if (output == "html") {
     report_html(msg)
   }
@@ -127,6 +187,14 @@ Text.character <- function(...,
       cat(msg)
       cat("\n")
     }
+  }
+  else if (output == "save_as_md") {
+    cat("\n\n",
+        msg,
+        "\n\n",
+        file = HTMLGetFile(),
+        sep = "",
+        append = TRUE)
   }
   else{
     report_txt(msg)
