@@ -125,14 +125,9 @@ Output_md <- function(x,
                       prfx_in = "↳ ",
                       add_info = TRUE,
                       ...) {
-llm_prompt<- ""
-  # ---- helper to determine row type ----
-  get_row_type <- function(rn) {
-    if (grepl("__f__H$", rn)) return("factor_header")
-    if (grepl("__f__l$", rn)) return("factor_level")
-    if (grepl("^h__.*__h$", rn)) return("header")
-    return("normal")
-  }
+llm_prompt <- ""
+
+
 
   # ---- retrieve row names ----
   rn <- rownames(x)
@@ -144,9 +139,21 @@ llm_prompt<- ""
   # ---- copy data, blank other columns for header rows ----
   y <- x
   n_col <- ncol(y)
-  if (attr(x, "stp25") =="tbll_desc") {
 
-    llm_prompt <-  collect_tbll_desc_info(x)
+  #---- Tbll_desc --------------------------
+  if (attr(x, "stp25") =="tbll_desc") {
+    group_statistic <-  attr(x, "group_statistic")
+    if (!is.null(group_statistic))
+      group_statistic <- paste0("\n\nGroup statistic:\n * ", group_statistic, "\n\n")
+    else
+      group_statistic <- ""
+
+    llm_prompt <-
+      paste0(
+        " * Indented lines marked with the '↳' character are subcategories (or dummy variables) of the main variable directly above them.\n",
+         collect_tbll_desc_info(x),
+         group_statistic
+               )
 
     inside_header <- FALSE
 
@@ -184,13 +191,26 @@ llm_prompt<- ""
 
   }
   else if (attr(x, "stp25") == "tbll_regression") {
-
+    llm_prompt <- " * Regression model parameters\n * Indented lines marked with the '↳' character are GOF."
     gofs <- grep("Goodnes of fit", y[[1]] )
     y[[1]][gofs] <- paste0(frmt_header,  y[[1]][gofs], frmt_header)
     gofs <- (gofs+1): nrow(y)
     y[[1]][gofs] <- paste0(prfx_in,  y[[1]][gofs])
 
-    for(i in 2:n_col) y[[i]] <- ifelse( is.na(y[[i]]), "", y[[i]])
+    for(i in 2:n_col) {y[[i]] <- ifelse( is.na(y[[i]]), "", y[[i]])}
+    model_info<- attr(y, "model_info")
+
+    for(i in names(model_info)) {
+      model_info_i <- unlist(model_info[[i]])
+      llm_prompt <- paste0(llm_prompt, "\n\nModel Name: ", i, "\n",
+                      paste0(
+                        paste0("   ", names(model_info_i), ": ", model_info_i),
+                        collapse = "\n"))
+
+
+
+    }
+
 
   }
 
@@ -210,7 +230,7 @@ llm_prompt<- ""
     tbl <-
       paste0(
       "Table Formatting & Structure Notes:\n",
-      " * Indented lines marked with the '↳' character are subcategories (or dummy variables) of the main variable directly above them.",
+
       llm_prompt,
       "\n\n\nInput Table:\n\n\n",
       tbl)
@@ -316,8 +336,8 @@ collect_tbll_desc_info <-
              paste(llm_stat_templates[used_tests], collapse = "\n"))
   }
 
-  paste0(" * Type: ",caption, "\n",
-         " * Header:\n  - measure name: ", stp25tools2::get_opt("table", "measure.name.m"),
+  paste0(" * Type: ",caption, #"\n",
+        # " * Header:\n  - measure name: ", stp25tools2::get_opt("table", "measure.name.m"),
           test_stat,"\n",
          " * Format:\n",
          "  - median: ", stp25tools2:::calc_median(1:5), "\n",
@@ -363,9 +383,25 @@ llm_stat_templates <- list(
 
 
 
+# ---- helper to determine row type ----
+get_row_type <- function(rn) {
+  if (grepl("__f__H$", rn)) return("factor_header")
+  if (grepl("__f__l$", rn)) return("factor_level")
+  if (grepl("^h__.*__h$", rn)) return("header")
+  return("normal")
+}
+
+# require(stp25output2)
+# require(stp25tools2)
+#
+# #
+# ols1 <- lm(case ~ age + parity, data = infert )             # Haupteffekte
+# # ols2 <- lm(mpg ~ wt * hp, data = mtcars)               # + Interaktion wt:hp
+# log1 <- glm(case ~ age + parity, data = infert,
+#             family = binomial(link = "logit"))
+# Tbll_regression(OLS=ols1, "GLM-logit" = log1) |> Output_md()
 
 
 
-
-
+#Output_md(rslt1)
 

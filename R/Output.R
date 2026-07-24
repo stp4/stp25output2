@@ -8,7 +8,7 @@
 #'
 #' Word: knitr::kable(x, format = "pandoc")
 #'
-#' Output_word() flextable::regulartable
+#' Output_word() flextable::flextable
 #'
 #'
 #' @name Output
