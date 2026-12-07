@@ -126,8 +126,7 @@ Output.character <-
 #' @param select,col,row Selecting columns or rows
 #' @param na.rm NA replace by ""
 #' @param wrap wrap_result Insert line breaks in the tables set_opt(table = list(wrap = TRUE, wrap_result = TRUE))
-#' @param css.table,css.cell,align  htmlTable
-#'  padding-left: .5em; padding-right: .2em;
+#' @param sep_start,sep_close  Die Methowe wie der wrap erfolgt <br> oder <span style="display: block;">   </span>
 #' @param booktabs,latex_options an kableExtra
 #' @param linesep linesep = ""  linesep = c("", "", "\\midrule")
 #' @param rgroup,n.rgroup an htmlTable rgroup = c("A", "B", "C")
@@ -183,56 +182,41 @@ Output.data.frame <-
            caption = NULL,
            note = NULL,
            col.names=NULL,
-
            select = col,
            col = NULL,
            row = NULL,
            wrap = get_opt("table", "wrap"),
            wrap_column = TRUE,
            wrap_result = get_opt("table", "wrap_result"),
-           na.rm=TRUE,
-
+           sep_start = "<br>",  # ' <span style="display: block;"> ',
+           sep_close =  "",   # ' </span>',
+           na.rm = TRUE,
            output =  which_output(),
            header = col.names,
-
            split_header = TRUE,
-           css.table = 'padding-left: .5em; padding-right: .2em;',
-           css.cell = 'padding-left: .5em; padding-right: .2em;',
-           booktabs = TRUE,
            latex_options = c("hold_position"),
+           booktabs = TRUE,
            linesep = "",
-           align = "l",
            rgroup = attr(x, "rgroup", TRUE),
-           n.rgroup =  attr(x, "n.rgroup", TRUE),
+           n.rgroup = attr(x, "n.rgroup", TRUE),
            ...) {
-
- #   cat("\n   in Output \n")
     if (nrow(x) == 0){
       warnings("Achtung hier hast du mir einen lehren data.frame uebergeben??")
       return(NULL)
-      }
+    }
+    # Vorbereitung
+    input_x <- x
+    if(!is.null(select)) x <- x[select]
+    if(!is.null(row)) x <- x[row,]
 
-  input_x <- x
-  if(!is.null(select)) x <- x[select]
-  if(!is.null(row)) x <- x[row,]
+    if (is.null(wrap)) wrap <- FALSE
+    if (is.null(wrap_result)) wrap_result <- FALSE
 
-  if (!is.null(wrap)) {
-    if (is.logical(wrap))
-      if (wrap)
-        wrap <- 30
-  }
-
- # if (!is.null(wrap_column)) {
     if (is.logical(wrap_column))
       if (wrap_column) wrap_column <- 12
- # }
 
-
-
-  if (na.rm)
-    x <- mutate(x,
-                across(where(is.character), ~ replace_na(., "")))
-
+    if (na.rm)
+      x <- mutate(x, across(where(is.character), ~ tidyr::replace_na(., "")))
 
     if (output == "docx") {
       # In spin-word geht Word.doc  nicht weil die Ausgabe nicht an knit_print weitergegeben wird.
@@ -240,56 +224,52 @@ Output.data.frame <-
         Output_word(x,
                     caption, note, output,
                     split_header, wrap, wrap_result)
-        )
+      )
     }
 
     caption <- Caption(caption, attr(x, "caption"), N = attr(x, "N"))
-    note    <- Note(note, attr(x, "note"))
+    note <- Note(note, attr(x, "note"))
+    # attr(x, "caption") <- caption
+    # attr(x, "note") <- note
 
-    attr(x, "caption") <- caption
-    attr(x, "note") <- note
-
+    # Tabellen-Kopf
     if (!is.null(header)) {
-      #cat("\nin header\n")
       if (ncol(x) > length(header)) {
-        #cat("Header lenght is wrong! (to short) \n")
         header <- append(header, names(x)[-seq_along(header)])
       } else if (ncol(x) < length(header)) {
-        #cat("Header lenght is wrong! (to long) \n")
         header <- header[seq_along(x)]
       }
     }
-
-     tbl <- tbl_header(x, header, split_header)
-     if(!is.null(rgroup)) {
-       if (!is.null(names(rgroup))) {
-         n.rgroup <- as.vector(rgroup)
-         rgroup <- names(rgroup)
-         if (n.rgroup[1L] != 1) {
-           rgroup <- c("", rgroup)
-           n.rgroup <- c(1, n.rgroup)
-         }
-         n.rgroup <-  c(diff(n.rgroup - 1))
-       }
-     }
+    tbl <- tbl_header(x, header, split_header)
+    if (!is.null(rgroup)) {
+      if (!is.null(names(rgroup))) {
+        n.rgroup <- as.vector(rgroup)
+        rgroup <- names(rgroup)
+        if (n.rgroup[1L] != 1) {
+          rgroup <- c("", rgroup)
+          n.rgroup <- c(1, n.rgroup)
+        }
+        n.rgroup <-  c(diff(n.rgroup - 1))
+      }
+    }
 
     if (output == "text") {
       #caption <- Caption(caption, attr(x, "caption"))
       #note <- Note(note, attr(x, "note"))
       if (!is.null(tbl$header_above))
         names(x) <-
-        ifelse(tbl$header_above2 == "",
-               tbl$header,
-               paste0(tbl$header_above2, "_", tbl$header))
+          ifelse(tbl$header_above2 == "",
+                 tbl$header,
+                 paste0(tbl$header_above2, "_", tbl$header))
       else{
         names(x) <- tbl$header
       }
       if(is.numeric(wrap)) {
         x[[1]] <-
           wrap_character(x[[1]],
-                                  width = wrap,
-                                  sep =  "\n")
-        }
+                         width = wrap,
+                         sep =  "\n")
+      }
 
       cat("\n", caption, "\n")
       print(data.frame(x))
@@ -297,81 +277,43 @@ Output.data.frame <-
         cat("\n", note, "\n\n")
     }
     else if (output == "html" | output == "markdown_html") {
-      #caption <- Caption(caption, attr(x, "caption"))
-      #note <- Note(note, attr(x, "note"))
-      if (is.numeric(wrap)) {
-        # neu programmiert aber unten habe ich noch nichts geaendert!!
-        if (grepl("Item", names(x)[1]  ))
-          x[[1]] <- wrap_character(x[[1]], width = wrap, sep = "<br>" )
-      }
 
-      # Nicht Getestet!!! eventuell Fehler
-      if (!is.null(wrap_result)) {
-        x[-1] <-
-          stp25tools2::dapply2(x[-1], function(y) {
-            y <- gsub(" \\(", "<br>\n(", y)
-            y <- gsub(", p", "<br>\np", y)
-            gsub("[()]", "", y)
-          })
-      }
+      if(is.numeric(wrap))
+        x[[1]] <- wrap_span(x[[1]], wrap, sep_start, sep_close)
+
+      # das macht noch pronbleme
+      # if (wrap_result) x[-1] <- wrap_span_symol(x[-1], sep_start, sep_close)
+      # wrap_column <- 15
+      if (is.numeric(wrap_column))
+        tbl$header <- wrap_span(tbl$header, wrap_column, sep_start, sep_close)
+      tbl$cgroup <- wrap_span(tbl$cgroup, wrap_column, sep_start, sep_close)
+
+      res <- htmlTable::htmlTable(
+        x = insert_nbsp(x),
+        header = tbl$header,
+        rnames = FALSE,
+        # rowlabel = NULL, caption = NULL, tfoot = NULL, label = NULL,
+        rgroup = rgroup,
+        n.rgroup = n.rgroup,
+        cgroup  = tbl$cgroup,
+        n.cgroup  = tbl$n.cgroup
+        # tspanner = NULL, n.tspanner = NULL, total = NULL, ctable = TRUE,
+        # compatibility = getOption("htmlTableCompat", "LibreOffice"),
+        # cspan.rgroup = "all", escape.html = FALSE
+      )
 
 
-      # Nicht Getestet!!! eventuell Fehler
-      if (is.numeric(wrap_column)) {
-        if (is.null(tbl$header_above))
-          tbl$header <-
-            wrap_character(tbl$header, width = wrap_column, sep = "<br>")
-        else
-          tbl$cgroup <-
-            wrap_character(tbl$cgroup, width = wrap_column, sep = "<br>")
-      }
-
-      tbl$header <-  gsub(" +", '&nbsp;', tbl$header)
-      tbl$cgroup <-  gsub(" +", '&nbsp;', tbl$cgroup)
-
-      if (is.null(tbl$header_above)) {
-        res <- htmlTable::htmlTable(
-          insert_nbsp(x),
-          caption = caption,
-          header = tbl$header,
-          rnames = FALSE,
-          rgroup = rgroup,
-          n.rgroup = n.rgroup,
-          align = align,
-          tfoot = note,
-          escape.html = FALSE,
-          css.table = css.table,
-          css.cell = css.table,
-          ...
-        )
-      }
-      else{
-        res <- htmlTable::htmlTable(
-          insert_nbsp(x),
-          caption = caption,
-          header = tbl$header,
-          rnames = FALSE,
-          rgroup = rgroup,
-          n.rgroup = n.rgroup,
-          cgroup = tbl$cgroup,
-          n.cgroup = tbl$n.cgroup,
-          align = align,
-          tfoot = note,
-          escape.html = FALSE,
-          css.table = css.table,
-          css.cell = css.table,
-          ...
-        )
-      }
-
-      # Copy-Paste problem mit Word
-      res <- gsub("grey;", "black;", res)
-
+      # Copy-Paste problem mit Word kann nicht mit   htmlTable::setHtmlTableTheme behoben werden!
+       res <- gsub("grey;", "black;", res)
       if (output == "html") {
-        HTML_BR()
-        HTML_CENTER(res)
-        HTML_BR()
+        HTML_default(paste0(
+          '<div style="margin: 20px 0;">\n<i>', caption, '</i>\n\n',
+          res,
+          '\n\n<i><small>', note, '</small></i>\n</div>\n\n' )
+        )
+
       } else{
+        # Markdown
         print(res)
       }
     }
@@ -418,19 +360,19 @@ Output.data.frame <-
       if (is.character(note))
         Text(note)
     }
-     else if (output == "save_as_md") {
-       x <- cleanup_nbsp(x)
-       p_table <-  knitr::kable(x, format = "pipe")
-       cat(p_table,
-           file = HTMLGetFile(),
-           sep = "\n",
-           append = TRUE)
-       if (is.character(note) & note !=  "")
-         cat("\n: ", caption,
-             "\n",  note, "\n\n", file = HTMLGetFile(), sep ="", append = TRUE)
-       else
-         cat("\n: ", caption, "\n\n", file = HTMLGetFile(), sep ="", append = TRUE)
-     }
+    else if (output == "save_as_md") {
+      x <- cleanup_nbsp(x)
+      p_table <-  knitr::kable(x, format = "pipe")
+      cat(p_table,
+          file = HTMLGetFile(),
+          sep = "\n",
+          append = TRUE)
+      if (is.character(note) & note !=  "")
+        cat("\n: ", caption,
+            "\n",  note, "\n\n", file = HTMLGetFile(), sep ="", append = TRUE)
+      else
+        cat("\n: ", caption, "\n\n", file = HTMLGetFile(), sep ="", append = TRUE)
+    }
     else{
       x <- cleanup_nbsp(x)
 
@@ -457,6 +399,266 @@ Output.data.frame <-
 
     invisible(input_x)
   }
+
+
+
+
+Output_old_dataframe <-
+  function(x,
+           caption = NULL,
+           note = NULL,
+           col.names=NULL,
+
+           select = col,
+           col = NULL,
+           row = NULL,
+           wrap = get_opt("table", "wrap"),
+           wrap_column = TRUE,
+           wrap_result = get_opt("table", "wrap_result"),
+           sep_start = "<br>",  # ' <span style="display: block;"> ',
+           sep_close =  "",   # ' </span>',
+           na.rm = TRUE,
+
+           output =  which_output(),
+           header = col.names,
+
+
+
+           split_header = TRUE,
+           css.table = 'padding-left: .5em; padding-right: .2em;',
+           css.cell = 'padding-left: .5em; padding-right: .2em;',
+           booktabs = TRUE,
+           latex_options = c("hold_position"),
+           linesep = "",
+           align = "l",
+           rgroup = attr(x, "rgroup", TRUE),
+           n.rgroup =  attr(x, "n.rgroup", TRUE),
+           ...) {
+    if (nrow(x) == 0){
+      warnings("Achtung hier hast du mir einen lehren data.frame uebergeben??")
+      return(NULL)
+      }
+  # Vorbereitung
+  input_x <- x
+  if(!is.null(select)) x <- x[select]
+  if(!is.null(row)) x <- x[row,]
+
+  if (is.null(wrap)) wrap <- FALSE
+  if (is.null(wrap_result)) wrap_result <- FALSE
+
+  if (is.logical(wrap_column))
+      if (wrap_column) wrap_column <- 12
+
+  if (na.rm)
+    x <- mutate(x, across(where(is.character), ~ tidyr::replace_na(., "")))
+
+ if (output == "docx") {
+      # In spin-word geht Word.doc  nicht weil die Ausgabe nicht an knit_print weitergegeben wird.
+      return(
+        Output_word(x,
+                    caption, note, output,
+                    split_header, wrap, wrap_result)
+        )
+    }
+
+ caption <- Caption(caption, attr(x, "caption"), N = attr(x, "N"))
+ note <- Note(note, attr(x, "note"))
+# attr(x, "caption") <- caption
+# attr(x, "note") <- note
+
+ # Tabellen-Kopf
+ if (!is.null(header)) {
+   if (ncol(x) > length(header)) {
+     header <- append(header, names(x)[-seq_along(header)])
+   } else if (ncol(x) < length(header)) {
+     header <- header[seq_along(x)]
+   }
+ }
+ tbl <- tbl_header(x, header, split_header)
+ if (!is.null(rgroup)) {
+   if (!is.null(names(rgroup))) {
+     n.rgroup <- as.vector(rgroup)
+     rgroup <- names(rgroup)
+     if (n.rgroup[1L] != 1) {
+       rgroup <- c("", rgroup)
+       n.rgroup <- c(1, n.rgroup)
+     }
+     n.rgroup <-  c(diff(n.rgroup - 1))
+   }
+ }
+
+ if (output == "text") {
+      #caption <- Caption(caption, attr(x, "caption"))
+      #note <- Note(note, attr(x, "note"))
+      if (!is.null(tbl$header_above))
+        names(x) <-
+        ifelse(tbl$header_above2 == "",
+               tbl$header,
+               paste0(tbl$header_above2, "_", tbl$header))
+      else{
+        names(x) <- tbl$header
+      }
+      if(is.numeric(wrap)) {
+        x[[1]] <-
+          wrap_character(x[[1]],
+                                  width = wrap,
+                                  sep =  "\n")
+        }
+
+      cat("\n", caption, "\n")
+      print(data.frame(x))
+      if (is.character(note))
+        cat("\n", note, "\n\n")
+    }
+ else if (output == "html" | output == "markdown_html") {
+
+  if(is.numeric(wrap))
+    x[[1]] <- wrap_span(x[[1]], wrap, sep_start, sep_close)
+
+ # das macht noch pronbleme
+ # if (wrap_result)
+ #   x[-1] <- wrap_span_symol(x[-1], sep_start, sep_close)
+
+
+  if (is.null(tbl$header_above)) {
+    if (is.numeric(wrap_column))
+      tbl$header <- wrap_span(tbl$header, wrap_column, sep_start, sep_close)
+    res <- htmlTable::htmlTable(
+      insert_nbsp(x),
+      #  caption = caption,
+      header = tbl$header,
+      rnames = FALSE,
+      rgroup = rgroup,
+      n.rgroup = n.rgroup,
+      align = align,
+      # tfoot = note,
+      escape.html = FALSE,
+      css.table = css.table,
+      css.cell = css.table,
+      ...
+    )
+  }
+  else{
+    if (is.numeric(wrap_column))
+      tbl$cgroup <- wrap_span(tbl$cgroup, wrap_column, sep_start, sep_close)
+
+    res <- htmlTable::htmlTable(
+      insert_nbsp(x),
+      #  caption = caption,
+      header = tbl$header,
+      rnames = FALSE,
+      rgroup = rgroup,
+      n.rgroup = n.rgroup,
+      cgroup = tbl$cgroup,
+      n.cgroup = tbl$n.cgroup,
+      align = align,
+      # tfoot = note,
+      escape.html = FALSE,
+      css.table = css.table,
+      css.cell = css.table,
+      ...
+    )
+  }
+  # Copy-Paste problem mit Word
+  res <- gsub("grey;", "black;", res)
+  if (output == "html") {
+        HTML_default(paste0(
+          '<div style="margin: 20px 0;">\n<i>', caption, '</i>\n\n',
+          res,
+          '\n\n<i><small>', note, '</small></i>\n</div>\n\n' )
+        )
+
+      } else{
+        # Markdown
+        print(res)
+      }
+    }
+ else if (output == "latex") {
+      x <- cleanup_nbsp(x)
+
+      if (is.null(tbl$header_above)) {
+        print(kableExtra::kable_styling(
+          knitr::kable(
+            x,
+            format = "latex",
+            #  wegen kableExtra in stp25output ( Null ist aber die Default Einstellung)
+            #  die Caption wird bei Null oberhalb der Tabelle angebracht bei
+            #  Latex am Rand (Margin)
+            row.names = FALSE,
+            col.names = tbl$header,
+            booktabs = booktabs,
+            caption = caption,
+            linesep = linesep
+          ),
+          latex_options = latex_options
+        ))
+      }
+      else {
+        print(
+          kableExtra::add_header_above(
+            kableExtra::kable_styling(
+              knitr::kable(
+                x,
+                format = "latex",
+                row.names = FALSE,
+                col.names = tbl$header,
+                booktabs = booktabs,
+                caption = caption,
+                linesep = linesep
+              ),
+              latex_options = latex_options
+            ),
+            tbl$header_above
+          )
+        )
+      }
+
+      if (is.character(note))
+        Text(note)
+    }
+ else if (output == "save_as_md") {
+       x <- cleanup_nbsp(x)
+       p_table <-  knitr::kable(x, format = "pipe")
+       cat(p_table,
+           file = HTMLGetFile(),
+           sep = "\n",
+           append = TRUE)
+       if (is.character(note) & note !=  "")
+         cat("\n: ", caption,
+             "\n",  note, "\n\n", file = HTMLGetFile(), sep ="", append = TRUE)
+       else
+         cat("\n: ", caption, "\n\n", file = HTMLGetFile(), sep ="", append = TRUE)
+     }
+ else{
+      x <- cleanup_nbsp(x)
+
+      if (!is.null(tbl$header_above))
+        tbl$header <-
+          ifelse(tbl$header_above2 == "",
+                 tbl$header,
+                 paste0(tbl$header_above2, " / ", tbl$header))
+
+      print(
+        knitr::kable(
+          x,
+          row.names = FALSE,
+          col.names = tbl$header,
+          booktabs = booktabs,
+          caption = caption,
+          format = output,
+          linesep = linesep
+        )
+      )
+      if (is.character(note))
+        cat("\n", note, "\n\n")
+    }
+
+    invisible(input_x)
+  }
+
+
+
+
 
 #' @rdname Output
 #' @description Output_split data.frame anhand einer Spalte in mehere Tabellen Aufspliten.
@@ -587,6 +789,8 @@ tbl_header <-
 #' @return data.frame
 #'
 insert_nbsp <- function(x) {
+
+  return(x)
   data.frame(plyr::llply(x, function(x) {
     if (is.character(x))
       gsub(" +", '&nbsp;', x)
@@ -629,6 +833,74 @@ Output.default <- function(x, ...) {
     warning("Unbekanter Objekt-Typ: ", class(x)[1])
     x
   }
+}
+
+#' @rdname Output
+#' @export
+wrap_span <- function(string, width = 25,
+                      sep_start =  '<span style="display: block;">',
+                      sep_close =  '</span>'){
+  if(is.null(string)) return(NULL)
+  do_strwrap <- function(txt, width, sep_start, sep_close) {
+    txt_w <- strwrap(txt, width = width)
+
+    if (length(txt_w) == 1)
+      txt_w
+    else if (length(txt_w) > 1)
+      paste0(txt_w[1],
+             paste0(
+               paste0(sep_start, txt_w[-1], sep_close),
+               collapse = "")
+             )
+  }
+  mapply(do_strwrap,
+         txt =string,
+         MoreArgs =
+           list(width=width,
+                sep_start=sep_start,
+                sep_close=sep_close),
+    USE.NAMES = FALSE)
+}
+
+# &nbsp;
+
+
+#' @rdname Output
+#' @export
+wrap_span_symol <- function(x,
+                            sep_start =  '<span style="display: block;">',
+                            sep_close =  '</span>',
+                           # symbol11 = " \\(",
+                          #  symbol12 = "\\)",
+                           # symbol21 = " \\[",
+                           # symbol22 = "\\]",
+                            symbol3 = ", p") {
+
+  str_wrap_sym <- function(y) {
+    # k_rund <- grepl(symbol11, y)
+    # if (any(k_rund)) {
+    #   y[k_rund] <- gsub(symbol11, paste0(sep_start, "("), y[k_rund])
+    #   y[k_rund] <- gsub(symbol12, paste0(")", sep_close), y[k_rund])
+    # }
+    #
+    # k_eckig <- grepl(symbol21, y)
+    # if (any(k_eckig)) {
+    #   y[k_eckig] <- gsub(symbol21, paste0(sep_start, "["), y[k_eckig])
+    #   y[k_eckig] <- gsub(symbol22, paste0("]", sep_close), y[k_eckig])
+    # }
+    p_value <- grepl(symbol3, y)
+    if (any(p_value)) {
+      y[p_value] <- gsub(symbol3[p_value], paste0(sep_start, "p"), y[p_value])
+      y[p_value] <- paste0(y[p_value], sep_close)
+    }
+
+    y
+  }
+
+  if (is.data.frame(x))
+    dplyr::mutate(x, dplyr::across(tidyselect::all_of(names(x)), .fns = str_wrap_sym))
+  else
+    str_wrap_sym(x)
 }
 
 

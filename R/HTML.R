@@ -2,31 +2,41 @@
 #'
 #' @param output titel Titel der Seite
 #' @param encoding layout.css layout.css
-#' @param encoding  encoding utf-8
+#' @param encoding  encoding utf-8 alternative  encoding="ISO-8859-1"
 #' @noRd
 #'
-HTML_open <- function(title,
+HTML_open <- function(title="",
                       layout.css = "layout.css",
-                      encoding= "UTF-8"){
+                      encoding = "UTF-8"){
 
-  #  <meta charset="ISO-8859-1">
+# CSS entfernt
+# <link rel="stylesheet" href="', layout.css,'" type="text/css">
+
+
   cat(
     paste0(
 '<!DOCTYPE html>
 <html>
 <head>
 
-  <meta charset=', encoding, '>
+  <meta charset="',
+      encoding,
+      '">
   <meta name="author" content="Wolfgang Peter">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>',  title, '</title>
-<link rel=stylesheet href="', layout.css, '" type=text/css>
+<title>',
+      title,
+      '</title>
+
 </head>
 <body>
 
-'),
-    file = HTMLGetFile(), append = FALSE)
+'
+    ),
+    file = HTMLGetFile(),
+    append = FALSE
+  )
 
 }
 
@@ -38,7 +48,8 @@ HTML_close <-
       paste0('<p>',
              format(Sys.time(), "%a %d %b %Y %H:%M:%S "),
              '</p>\n</body>\n</html> '),
-      file = HTMLGetFile(),  append = TRUE
+      file = HTMLGetFile(),
+      append = TRUE
     )
   }
 
@@ -56,6 +67,8 @@ HTML_default <- function(x, output =  which_output()) {
     cat(x)
   }
 }
+
+
 
 
 #'  HTML_P <p> Paragraph
@@ -128,28 +141,36 @@ else
 #' @noRd
 HTML_CENTER <- function (x, output = which_output()){
   if (output == "html")
-    HTML_default(paste0("<div class='center' align='center'>", x, "</div>"), output)
-else
-  HTML_default(x, output)
+    HTML_default(
+      paste0(
+        '\n<div style="text-align: center; margin: 20px 0;">\n',
+        x,
+        '\n</div>\n'
+      ),
+      output
+    )
+  else
+    x
+
+  # HTML_default(x, output)
 }
 
-#'  HTML_NULL wie  HTML_BR <br> Zeilenumbruch aber mit Text
+
+
+
+
+
 #' @noRd
-HTML_NULL <- function (x, output = which_output()){
+HTML_BR <- function (x = "&nbsp;", output = which_output()) {
   if (output == "html")
-    HTML_default(paste0(x, "<br>"), output)
+    HTML_default(
+      paste0('\n<div style="margin: 20px 0;">\n', x, '\n</div>\n'),
+                 output)
   else
-  NULL}
-
-
-#'  HTML_BR <br> Zeilenumbruch aber ohne Text
+    x
+}
 #' @noRd
-HTML_BR <- function (x, output = which_output()){
-  if (output == "html")
-    HTML_default("<br>", output)
-else
-  NULL}
-
+HTML_NULL <- HTML_BR
 
 #' @description HTML_Start ist ein e Kopie von  R2HTML
 #' @noRd
@@ -185,115 +206,15 @@ HTML_Start <- function (Projektname = "Demo",
   HTML_P(paste("Datum: ",   datum,
                ", Software: ", R.version.string,
                ", Link: www.R-project.org/"))
-  HTML_P(paste("File: ",paste0(
-    gsub('C:/Users/wpete/Dropbox/', '../' ,  getwd()),  "/",  get_scriptpath())) )
+  HTML_P(paste("File: ", paste0(
+    gsub('C:/Users/wpete/', '../' ,  getwd()),  "/",  get_scriptpath())) )
 
 
 
 }
 
 
-#' CSS erstellen
-#' @noRd
-MyCss <- function() {
-  '
-/*
-* === MyCss layout.css MAJOR SECTION HEADING ===
-*/
 
-
-  body {
-  background: #FFFFFF;
-  color: #000000;
-  font-family: Verdana, Arial, Helvetica, sans-serif;
-  font-size: 10pt;
-  font-weight: normal;
-  line-height: normal;
-  }
-
-  H1 {
-  font-family: Verdana, Arial, Helvetica, sans-serif;
-  font-size: 18pt;
-  font-style: normal;
-  font-weight: bold;
-  line-height: 25pt;
-  color: #004080;
-  }
-
-  H2 {
-  font-family: Verdana, Arial, Helvetica, sans-serif;
-  font-size: 16pt;
-  font-style: normal;
-  font-weight: bold;
-  line-height: 20pt;
-  color: #004080;
-  }
-
-  H3 {
-  font-family: Verdana, Arial, Helvetica, sans-serif;
-  font-size: 14pt;
-  font-style: normal;
-  font-weight: bold;
-  line-height: 16pt;
-  color: #004080;
-  }
-
-  H4 {
-  font-family: Verdana, Arial, Helvetica, sans-serif;
-  font-size: 12pt;
-  font-style: normal;
-  font-weight: bold;
-  color: #000000;
-  line-height: 10pt;
-  }
-
-  H5 {
-  font-family: Verdana, Arial, Helvetica, sans-serif;
-  font-size: 10pt;
-  font-style: normal;
-  font-weight: bold;
-  color: #000000;
-  line-height: 10pt;
-  }
-
-  TABLE, TH, TD  {
-  font-family: Arial, Helvetica,  Helvetica, sans-serif;
-  font-size: 8pt;
-  font-style: normal;
-  line-height: normal;
-  }
-
-  LI {
-  font-family: "Times New Roman", Times, serif;
-  font-size: 10pt;
-  }
-
-  A {
-  font-family: "Times New Roman", Times, serif;
-  font-size: 10pt;
-  text-decoration: none;
-  }
-
-  P{
-  font-family: "Times New Roman", Times, serif;
-  font-style: normal;
-  font-size: 10pt;
-  }
-
-
-  .class{
-  margin-left: auto;
-  margin-right: auto;
-  }
-
-
-  .gmisc_table{
-  margin-left: auto;
-  margin-right: auto;
-  }
-
-  '
-}
 
 
 #Copie von
@@ -360,19 +281,14 @@ MyCss <- function() {
 #'
 HTML_TABLE <-  function(df, ...) {
 
-
   align.head <- c("left", rep("right", times=ncol(df)-1))
   align.text <- c("left", rep("right", times=ncol(df)-1))
-
-
 
   for(j in 1:ncol(df)) {
 
     df[[j]] <-  "\n<td align='" %^% align.text[j] %^% "'>" %^%
       str_trim(str_replace_all(df[[j]], "^\\s*-{1}", "\u2013")) %^% "</td>"
   }
-
-
 
   THEAD <- "<tr style='border-bottom: 1px solid black; border-top: 1px solid black;'>  " %^%
     paste("<th align='" %^% align.head %^% "'>" %^% names(df) %^% "</th>",
@@ -396,7 +312,7 @@ HTML_TABLE <-  function(df, ...) {
     str_replace_all("<\\.001", "< .001")
 
   TABLE = paste0("
-<table class='gmisc_table' style='border-collapse: collapse; padding-left: .5em; padding-right: .2em;'>
+<table style='border-collapse: collapse; padding-left: .5em; padding-right: .2em;'>
 <thead colspan='7'>
 ", THEAD, "
 </thead>

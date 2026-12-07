@@ -14,11 +14,12 @@
 #' @param output nur wichtig bei html
 #' @param out.type	 name of the output device: can
 #' be "pdf", or "cairo" dev.copy2pdf
-#'
+#' @param fig_base64enc  embedded image einbetten in das HTML
 #' @return file name
 #' @export
 #'
 #' @importFrom grDevices bmp cairo_ps dev.copy2eps dev.copy2pdf dev.print dev.size jpeg png tiff
+#' @importFrom base64enc dataURI
 #' @examples
 #'
 #' \dontrun{
@@ -84,42 +85,32 @@
 #'
 #'
 SavePlot <- function(caption = "",
-                      w = grDevices::dev.size("in")[1],
-                      h = grDevices::dev.size("in")[2],
-                      filename = "",
-                      save_plot = "pdf",  # c("pdf", "esp", "png", "jpeg", "bmp")
-                      output =  which_output(),
-                      res = 72,
-                      out.type = "pdf") {
-
+                     w = grDevices::dev.size("in")[1],
+                     h = grDevices::dev.size("in")[2],
+                     filename = "",
+                     save_plot = "pdf",  # c("pdf", "esp", "png", "jpeg", "bmp")
+                     output =  which_output(),
+                     res = 72,
+                     out.type = "pdf",
+                     fig_base64enc = FALSE
+                     ) {
   # Pixels to Inches
   if (w > 20) w <- round(w / 96, 2)
   if (h > 20) h <- round(h / 96, 2)
-
-  abb <- Abb(filename, caption)
   Width <- round(w * res)
   Height <- round(h * res)
+  abb <- Abb(filename, caption)
+  fig_path_name <- file.path(WorkingDirectory(),paste0(abb$Name,filename) )
 
-  cat("\n w = ", w, ", h = ", h, ", res = ", res, "\n")
-
-
-  #'
-  #'fig-dpi: 300
- # fig-width: 6
-#  fig-height: 4
-  #'
-  #'
-
-
-
+  #  cat("\n w = ", w, ", h = ", h, ", res = ", res, "\n")
 
   if (output == "html") {
     GraphFileName <- paste0(abb$GraphFileName, ".png")
-    # resulution
-    # w und h in pixels
+    file_fig <- file.path(dirname(HTMLGetFile()), GraphFileName)
+    # cat("\n", file_fig, "\n")
     grDevices::dev.print(
       device = grDevices::png,
-      file = file.path(dirname(HTMLGetFile()), GraphFileName),
+      file = file_fig,
       width = Width,
       height = Height,
       pointsize = 12,
@@ -127,30 +118,20 @@ SavePlot <- function(caption = "",
       res = res  # res liefert unerwartete Ergebnisse
     )
 
-    HTML_default(
-      paste0(
-        "\n<div  class='center'>\n",
-        "<figure style='font-family: verdana; font-size: 8pt; font-style: italic; padding: 8px; text-align: center'>\n",
-        "<img src='",
-        GraphFileName,
-        "'",
-        " alt='",
-        abb$Name,
-        "'",
-        " style='width:",
-        Width,
-        "px;height:",
-        Height,
-        "px;'",
-        "/>\n<br>\n",
-        "<figcaption>",
-        abb$HtmlCaption,
-        "</figcaption>\n",
-        "</figure>\n</div>"
-      )
+    # or straight from a file
+    if(fig_base64enc)
+      fig_strg <- base64enc::dataURI(file=file_fig, mime="image/png")
+    else fig_strg <- GraphFileName
+
+    HTML_IMG(
+      fig_strg,
+      caption = abb$HtmlCaption,
+      width = Width,
+      height = Height,
+      output = "html"
     )
-    #  HTML_S(abb$GraphFileName)
-    HTML_BR()
+
+
   }
   else if(output == "save_as_md") {
 
@@ -188,11 +169,7 @@ SavePlot <- function(caption = "",
 
 
   if ("pdf" %in% save_plot) {
-    if (filename == "")
-      abb_Name <- paste0(abb$Name, ".pdf")
-    else
-      abb_Name <- paste0(get_opt("fig_folder"), filename, ".pdf")
-
+    abb_Name <-paste0(fig_path_name, ".pdf")
     cat("\nPDF: ", abb_Name, "\n")
 
     try(grDevices::dev.copy2pdf(
@@ -204,11 +181,7 @@ SavePlot <- function(caption = "",
   }
 
   if ("eps" %in% save_plot) {
-    if (filename == "")
-      abb_Name <- paste0(abb$Name, ".eps")
-    else
-      abb_Name <- paste0(get_opt("fig_folder"), filename, ".eps")
-
+    abb_Name <-paste0(fig_path_name, ".eps")
 
     if (inherits(ggplot2::last_plot(), "ggplot")) {
       cat("\n ggplot2::ggsave: ", abb_Name, "\n")
@@ -237,11 +210,7 @@ SavePlot <- function(caption = "",
   }
 
   if ("jpeg" %in% save_plot) {
-    if (filename == "")
-      abb_Name <- paste0(abb$Name, ".jpeg")
-    else
-      abb_Name <-
-        paste0(get_opt("fig_folder"), filename, ".jpeg")
+    abb_Name <-paste0(fig_path_name, ".jpeg")
     cat("\njpeg: ", abb_Name, "\n")
     #if( out.type !=  "cairo")  out.type <- "windows"
 
@@ -257,12 +226,9 @@ SavePlot <- function(caption = "",
   }
 
   if ("bmp" %in% save_plot) {
-    if (filename == "")
-      abb_Name <- paste0(abb$Name, ".bmp")
-    else
-      abb_Name <-
-        paste0(get_opt("fig_folder"), filename, ".bmp")
-    cat("\nbmpjpeg: ", abb_Name, "\n")
+    abb_Name <-paste0(fig_path_name, ".bmp")
+
+    cat("\nbmp : ", abb_Name, "\n")
     #if( out.type !=  "cairo")  out.type <- "windows"
 
     grDevices::dev.print(
@@ -277,10 +243,9 @@ SavePlot <- function(caption = "",
   }
 
   if ("png" %in% save_plot) {
-    if (filename == "")
-      abb_Name <- paste0(abb$Name, ".png")
-    else
-      abb_Name <- paste0(get_opt("fig_folder"), filename, ".png")
+
+    abb_Name <-paste0(fig_path_name, ".png")
+
     cat("\npng: ", abb_Name, "\n")
 
     grDevices::dev.print(
@@ -295,10 +260,8 @@ SavePlot <- function(caption = "",
   }
 
   if ("tiff" %in% save_plot) {
-    if (filename == "")
-      abb_Name <- paste0(abb$Name, ".tiff")
-    else
-      abb_Name <- paste0(get_opt("fig_folder"), filename, ".tiff")
+
+    abb_Name <-paste0(fig_path_name, ".tiff")
     cat("\npng: ", abb_Name, "\n")
 
     grDevices::dev.print(
@@ -333,27 +296,28 @@ SaveGTplot <- function(x,
 
   if (output == "html") {
     # gtExtras::gtsave_extra(x,filename=file, zoom = 2 )
-    gt::gtsave(x, filename=file, expand = 1, zoom = res/72 )
+    gt::gtsave(x, filename = file, expand = 1, zoom = res/72 )
 
-    HTML_default(
-      paste0(
-        "\n<div  class='center'>\n",
-        "<figure style='font-family: verdana; font-size: 8pt; font-style: italic; padding: 8px; text-align: center'>\n",
-        "<img src='",
-        GraphFileName,
-        "'",
-        " alt='",
-        abb$Name,
-        "'",
-
-        "/>\n<br>\n",
-        "<figcaption>",
-        abb$HtmlCaption,
-        "</figcaption>\n",
-        "</figure>\n</div>"
-      )
-    )
-    HTML_BR()
+    HTML_IMG(GraphFileName, caption = abb$HtmlCaption, width = Width, height = Height, "html")
+    # HTML_default(
+    #   paste0(
+    #     "\n<div  class='center'>\n",
+    #     "<figure style='font-family: verdana; font-size: 8pt; font-style: italic; padding: 8px; text-align: center'>\n",
+    #     "<img src='",
+    #     GraphFileName,
+    #     "'",
+    #     " alt='",
+    #     abb$Name,
+    #     "'",
+    #
+    #     "/>\n<br>\n",
+    #     "<figcaption>",
+    #     abb$HtmlCaption,
+    #     "</figcaption>\n",
+    #     "</figure>\n</div>"
+    #   )
+    # )
+    # HTML_BR()
   } # else if (output == "docx") {save_plot <- "FALSE"}
   else{
     return(x)
@@ -383,27 +347,24 @@ SaveGTplot <- function(x,
 
 #' @rdname SavePlot
 #' @export
-HTML_IMG <- function(file,
-                     caption = file,
-                     size = "50%",
+#' @examples
+#'
+#' HTML_IMG()
+#'
+HTML_IMG <- function(file = system.file("img", "Rlogo.png", package="png"),
+                     caption = "",
+                     width = 576,
+                     height = 576,
                      output = which_output()) {
-  if (output == "html") {
-    HTML_default(
-      paste0(
-        "
-<div  class='center'>
- <figure style='font-family: verdana; font-size: 8pt; font-style: italic; padding: 8px; text-align: center'>
-   <img src='", file, "' style='width: ", size,"'/>
-   <br>
-   <figcaption>", caption, "</figcaption>
- </figure>
+HTML_default(
+    glue::glue(
+      '
+<div style="text-align: left; margin: 20px 0;">
+    <img src="{file}" style="width: {width}px; height: {height}px;" />
+        <div style="font-family: verdana; font-size: 8pt; font-style: italic; margin-top: 5px;">{caption}</div>
 </div>
-"
-      )
-    )
-  }
-  else
-    " Bilder werden nur in HTML Angezeigt! "
+'
+    ), output = output)
 }
 
 
