@@ -12,14 +12,15 @@ S3method(Output,sjTable)
 S3method(Output_kable,default)
 S3method(Output_kable,list)
 S3method(Text,character)
-S3method(Text,data.frame)
 S3method(Text,default)
+S3method(Text_md,character)
+S3method(Text_md,data.frame)
+S3method(Text_md,default)
 export(Abb)
 export(Abb_Index)
 export(Anmerkung)
 export(Arbeitszeit)
 export(End)
-export(End2)
 export(HTML_IMG)
 export(Head)
 export(Head1)
@@ -32,7 +33,6 @@ export(Output)
 export(Output2)
 export(Output_flex)
 export(Output_kable)
-export(Output_md)
 export(Output_split)
 export(Projekt)
 export(SaveGTplot)
@@ -43,61 +43,61 @@ export(Tab)
 export(Tab_Index)
 export(Text)
 export(Text_md)
-export(Text_table)
 export(Zitat)
-export(add_reference)
-export(analyze_pdf_article)
 export(citation_library)
 export(cleansing_umlaute)
 export(gt_split_header)
-export(llm_excerpt)
 export(pagebreak)
-importFrom(dplyr,across)
-importFrom(dplyr,coalesce)
-importFrom(dplyr,mutate)
-importFrom(dplyr,where)
-importFrom(ellmer,chat_ollama)
-importFrom(ellmer,models_ollama)
-importFrom(flextable,flextable)
-importFrom(flextable,merge_h)
-importFrom(flextable,merge_v)
-importFrom(flextable,set_caption)
-importFrom(flextable,set_header_df)
-importFrom(flextable,theme_vanilla)
-importFrom(grDevices,bmp)
-importFrom(grDevices,cairo_ps)
-importFrom(grDevices,dev.copy2eps)
-importFrom(grDevices,dev.copy2pdf)
-importFrom(grDevices,dev.print)
-importFrom(grDevices,dev.size)
-importFrom(grDevices,jpeg)
-importFrom(grDevices,png)
-importFrom(grDevices,tiff)
-importFrom(gt,cols_label)
-importFrom(gt,extract_body)
-importFrom(gt,sub_missing)
-importFrom(gt,tab_caption)
-importFrom(gt,tab_footnote)
-importFrom(gt,tab_spanner)
+export(wrap_span)
+export(wrap_span_symol)
+importFrom(base64enc,dataURI)
+importFrom(dplyr,
+  across,
+  mutate,
+  where
+)
+importFrom(flextable,
+  flextable,
+  merge_h,
+  merge_v,
+  set_caption,
+  set_header_df,
+  theme_vanilla
+)
+importFrom(grDevices,
+  bmp,
+  cairo_ps,
+  dev.copy2eps,
+  dev.copy2pdf,
+  dev.print,
+  dev.size,
+  jpeg,
+  png,
+  tiff
+)
+importFrom(gt,
+  cols_label,
+  extract_body,
+  sub_missing,
+  tab_caption,
+  tab_footnote,
+  tab_spanner
+)
 importFrom(insight,display)
-importFrom(kableExtra,add_header_above)
-importFrom(kableExtra,kable_styling)
+importFrom(kableExtra,
+  add_header_above,
+  kable_styling
+)
 importFrom(knitr,kable)
-importFrom(magrittr,"%>%")
-importFrom(pdftools,pdf_info)
-importFrom(pdftools,pdf_text)
-importFrom(rlang,"%||%")
-importFrom(stringr,str_detect)
-importFrom(stringr,str_extract)
-importFrom(stringr,str_match)
-importFrom(stringr,str_remove)
-importFrom(stringr,str_replace_all)
-importFrom(stringr,str_split)
-importFrom(stringr,str_squish)
-importFrom(stringr,str_trim)
+importFrom(stringr,
+  str_replace_all,
+  str_split,
+  str_trim
+)
 importFrom(tidyr,replace_na)
 importFrom(tidyselect,starts_with)
-importFrom(utils,browseURL)
-importFrom(utils,citation)
-importFrom(utils,head)
-importFrom(utils,read.table)
+importFrom(utils,
+  browseURL,
+  citation,
+  read.table
+)
