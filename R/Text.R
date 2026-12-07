@@ -64,9 +64,23 @@ Text.default<- function(x, ...){
 #'
 #' Text_md(input)
 #'
-Text_md <- function(x, output = which_output()) {
+Text_md <- function(x, ...) {
+UseMethod("Text_md")
+}
 
- # print(output)
+
+#' @rdname Text
+#'
+#' @export
+Text_md.default<- function(x, ...){
+  print(class(x))
+}
+
+#' @rdname Text
+#'
+#' @export
+Text_md.character <- function(x,
+                    output = which_output()) {
   if (output == "html") {
     HTML_DIF(markdown::mark_html(text = x, template = FALSE))
   }
@@ -86,11 +100,35 @@ Text_md <- function(x, output = which_output()) {
     cat("\n\n", x, "\n\n", sep = "")
   }
 }
-
 #' @rdname Text
 #'
 #' @export
-Text_table <- Output.character
+Text_md.data.frame <- function(x,
+                      caption = NULL,
+                      note = NULL,
+                     # frmt_factor = "**",
+                     # frmt_header = "**",
+                     # prfx_in = "↳ ",
+                     # add_info = FALSE,
+                     # echo =TRUE,
+                      ...) {
+  if (is.null(caption)) caption <- attr(x, "caption")
+  if (is.null(note))    note    <- attr(x, "note")
+  cap_text <- paste(c(caption, note), collapse = " ")
+
+  tbl <- paste(
+    knitr::kable(x, format = "pipe", align = "l", ...),
+    collapse = "\n")
+
+  if (nchar(cap_text) > 0) {
+    tbl <- paste(tbl, paste0("\n\n: ", cap_text), sep = "")
+  }
+
+  Text_md.character(tbl)
+}
+
+
+
 
 
 #' @rdname Text
@@ -101,21 +139,21 @@ Text.character <- function(...,
                  char = "-",
                  output = which_output()) {
 
-  report_html <- function(msg) {
-    if (is.null(msg))
-      msg <- ""
-    if (is.vector(msg)) {
-      msg <- unlist(msg)  #-Zeilenumbrueche
-      msg <- gsub("\\n", "<BR>", msg)
-    } else
-      stop("msg must be of type vector")
-    if (style == 0 | style == "p") {
-      HTML_P(msg)
-    }
-    else{
-      HTML_default(paste("\n <h", style, "> ", msg, "</h", style, ">\n", sep = ""))
-      }
-  }
+  # report_html <- function(msg) {
+  #   if (is.null(msg))
+  #     msg <- ""
+  #   if (is.vector(msg)) {
+  #     msg <- unlist(msg)  #-Zeilenumbrueche
+  #     msg <- gsub("\\n", "<BR>", msg)
+  #   } else
+  #     stop("msg must be of type vector")
+  #   if (style == 0 | style == "p") {
+  #     HTML_P(msg)
+  #   }
+  #   else{
+  #     HTML_default(paste("\n <h", style, "> ", msg, "</h", style, ">\n", sep = ""))
+  #     }
+  # }
 
   report_txt <- function(msg = NULL) {
     if (is.null(msg))
@@ -174,18 +212,21 @@ Text.character <- function(...,
 
 
   if (output == "html") {
-    report_html(msg)
+    Text_md(msg, output = output)
+   # report_html(msg)
   }
   else if (output == "markdown" | output == "markdown_html") {
-    if (style > 0) {
-      cat("\n") # Wegen spin
-      cat(paste(rep("#", style), collapse = ""), msg)
-      cat("\n")
-    } else {
-      cat("\n")
-      cat(msg)
-      cat("\n")
-    }
+    Text_md(msg, output = output)
+
+    # if (style > 0) {
+    #   cat("\n") # Wegen spin
+    #   cat(paste(rep("#", style), collapse = ""), msg)
+    #   cat("\n")
+    # } else {
+    #   cat("\n")
+    #   cat(msg)
+    #   cat("\n")
+    # }
   }
   else if (output == "save_as_md") {
 
@@ -206,143 +247,124 @@ Text.character <- function(...,
   }
 }
 
-#' @rdname Text
-#' @param include.levels,include.labels,include.code levels mit ausgeben default = FALSE
-#'
-#' @export
-#' @examples
-#' \dontrun{
-#'
-#' m <- data.frame(
-#'   Item = factor(1:3, 1:3, c("A", "B", "C")),
-#'   a = (1:3),
-#'   b = (1:3) * 2,
-#'   c = (1:3) * 3
-#' )
-#'
-#' m <- stp25tools2::Label(m, a = "Aplha", b = "Barbar", c = "Ciklyn")
-#' Text(m)
-#' }
-Text.data.frame <-
-  function(x,
-           ...,
-           style = 0,
-           char = "-",
-           include.levels = TRUE,
-           include.labels = TRUE,
-           include.code = TRUE,
-           output =  which_output()) {
-    dotts <- sapply(lazyeval::lazy_dots(...), function(x)
-      as.character(x[1]))
 
-    if (length(dotts) == 0) {
-      dotts <- names(x)
-    }
 
-    Text("Cases: N = ", nrow(x))
 
-    if (include.labels) {
-      Text("Label:")
-      lbl <- paste(dotts, " = '", stp25tools2::get_label(x[dotts]), "'", sep = "")
-      lbl <- paste(lbl, sep = "", collapse = ",\n")
-      Text(lbl,
-           style = style,
-           char = char,
-           output = output)
-    }
 
-    if (include.levels) {
-      Text("Levels:")
-      if (include.code) {
-        lvl <- NULL
-        for (i in dotts) {
-          if (is.numeric(x[[i]])) {
-            lv <-
-              paste(i, "= as.numeric(", i, ")")
-          }
-          else if (is.factor(x[[i]])) {
-            lv <-  levels(x[[i]])
-            lv <- paste("c(", paste("'", lv, "'", sep = "", collapse = ", "), ")")
-            lv <-
-              paste(i, " = factor(", i, ", ", lv, ")", sep = "")
-          }
-          else {
-            lv <-  paste(i, " = ", i, sep = "")
-          }
-          if (is.null(lvl))
-            lvl <- lv
-          else
-            lvl <- paste(lvl, ",\n", lv, sep = "")
-        }
 
-        Text(lvl)
-      }
-      else{
-        lvl <-   sapply(x[dotts], function(y) {
-          if (is.numeric(y))
-            "numeric"
-          else if (is.factor(y))
-            paste(levels(y), collapse = "|")
-          else if (is.character(y)) {
-            y <- factor(y)
-            paste(levels(y), collapse = "|")
-          }
-          else
-            "unknown"
-        })
-        Text(
-          paste0(dotts, ": ", stp25tools2::get_label(x[dotts]), ": ", lvl),
-          style = style,
-          char = char,
-          output = output
-        )
-      }
-    }
-
-    if (!is.null(attr(data, "filter")))
-      Output(attr(data, "filter"), caption = caption)
+toTitleCase2 <- function(text, language = get_opt("language")) {
+  if( is.null(language) ){
+    return(tools::toTitleCase(text))
+  }
+  else if (language != "de") {
+    return(tools::toTitleCase(text))
   }
 
+  # Deutsche Funktionswörter (Artikel, Präpositionen, Konjunktionen) für Kleinschreibung
+  lpat <- "^(aber|als|am|an|auf|aus|bei|bis|da|dass|dem|den|der|des|durch|ein|eine|einem|einen|einer|eines|für|gegen|im|in|mit|nach|oder|ohne|pro|seit|sondern|über|um|und|unter|vom|von|vor|während|wie|zu|zum|zur)$"
+
+  # Wörter/Abkürzungen, die ihre Groß-/Kleinschreibung beibehalten sollen
+  alone <- c("2D", "3D", "API", "CPU", "HTML", "PDF", "R", "SQL", "URL", "XML", "BGB", "StGB")
+  either <- c("alle", "auch", "auf", "aus", "bei", "bis", "dass", "dies", "etwa", "fast", "ganz", "mehr", "nur", "schon", "sehr", "viel", "von", "wenn", "wie", "wir", "zwar")
+
+  titleCase1_de <- function(x) {
+    do1 <- function(x) {
+      x1 <- substr(x, 1L, 1L)
+      if (nchar(x) >= 3L && x1 %in% c("'", "\""))
+        paste0(x1, toupper(substr(x, 2L, 2L)), tolower(substring(x, 3L)))
+      else paste0(toupper(x1), tolower(substring(x, 2L)))
+    }
+
+    if (is.na(x))
+      return(NA_character_)
+
+    # Zugriff auf die interne C-Funktion von tools
+    xx <- .Call(tools:::C_splitString, x, " -/\"()\n\t,")
+
+    alone_words <- xx %in% c(alone, either)
+    alone_words <- alone_words | grepl("^'.*'$", xx)
+    havecaps <- grepl("^[[:alpha:]].*[[:upper:]]+", xx)
+    l <- grepl(lpat, xx, ignore.case = TRUE)
+    l[1L] <- FALSE # Das erste Wort wird nie erzwungen kleingeschrieben
+
+    ind <- grep("[-:]$", xx)
+    ind <- ind[ind + 2L <= length(l)]
+    ind <- ind[(xx[ind + 1L] == " ") & grepl("^['[:alnum:]]", xx[ind + 2L])]
+    ind <- ind[!(xx[ind] == "-" & grepl(lpat, xx[ind + 2L]))]
+    l[ind + 2L] <- FALSE
+
+    ind <- which(xx == "\"")
+    ind <- ind[ind + 1L <= length(l)]
+    l[ind + 1L] <- FALSE
+
+    xx[l] <- tolower(xx[l])
+    keep <- havecaps | l | (nchar(xx) == 1L) | alone_words
+    xx[!keep] <- vapply(xx[!keep], do1, "<chr>")
+
+    paste(xx, collapse = "")
+  }
+
+  if (typeof(text) != "character")
+    stop("'text' must be a character vector")
+
+  vapply(text, titleCase1_de, "<chr>", USE.NAMES = FALSE)
+}
+
 
 #' @rdname Text
 #' @export
-Head<- function( ...,
+Head <- function(...,
                  style=3,
-                 char = "-"){
-  Text(..., style = style, char = char)
-
+                 output = which_output()) {
+ msg <- paste(...)
+ if(style<3) msg <- toTitleCase2(msg)
+  if (output == "html") {
+    HTML_default(paste("\n <h", style, "> ", msg, "</h", style, ">\n", sep = ""))
+  }
+  else {
+    style <- ifelse(style == 0, "",
+             ifelse( style== 1, "# ",
+             ifelse( style== 2, "## ",
+             ifelse( style== 3, "### ",
+             ifelse( style== 4, "### ",
+             ifelse( style== 5, "#### ",""))))))
+    cat("\n\n", style, msg,"\n\n")
+    #if (output == "markdown" | output == "markdown_html") {
+  }
+    #  not tested
+    #  markdown::mark_html(text = x, template = FALSE)
+    #  Text(..., style = style, char = char)
 }
 
 #' @rdname Text
 #' @export
 Head1<- function( ... ){
-  pagebreak()
-  Text(..., style = 1, char = "-")
+  Head(..., style = 1)
 }
 
 #' @rdname Text
 #' @export
 Head2<- function( ... ){
-  pagebreak()
-  Text(..., style = 2, char = "-")
+#  pagebreak()
+  Head(..., style = 2)
 }
 
 #' @rdname Text
 #' @export
 Head3<- function( ... ){
-  Text(..., style = 3, char = "-")
+  Head(..., style = 3)
 }
 
 #' @rdname Text
 #' @export
 Head4<- function( ... ){
-  Text(..., style = 4, char = "-")
+  Head(..., style = 4)
 }
 
 #' @rdname Text
 #' @export
 Head5<- function( ... ){
-  Text(..., style = 5, char = "-")
+  Head(..., style = 5)
 }
 
 #' @rdname Text
@@ -352,20 +374,15 @@ Head5<- function( ... ){
 #' @export
 Anmerkung <-
   function(...,
-           prafix = "Anmerkung",
+           prafix = "Anmerkung: ",
            include.comment = if (is.null(get_opt("include.comment")))
              TRUE
            else
              get_opt("include.comment")) {
     if (include.comment) {
-      HTML_default(
+      HTML_BR(
         paste0(
-          '<p style="color: #0000FF"><b>',
-          prafix,
-          ':</b> <br>
-          ',
-          paste0(...),
-          "</p><br>"
+          '<p style="color: #0000FF">', prafix, ' ', paste0(...),"</p>"
         )
       )
     }
@@ -448,7 +465,7 @@ citation_library <- function(...,
 #' @description Zitat() ist eine Text  vom Type <blockquote>
 #' @export
 Zitat <- function(...)
-  Text('<blockquote>', ..., "<br></blockquote>")
+  Text('<blockquote>', ..., "</blockquote>")
 
 
 #' @rdname Text
