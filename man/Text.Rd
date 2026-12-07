@@ -4,9 +4,10 @@
 \alias{Text}
 \alias{Text.default}
 \alias{Text_md}
-\alias{Text_table}
+\alias{Text_md.default}
+\alias{Text_md.character}
+\alias{Text_md.data.frame}
 \alias{Text.character}
-\alias{Text.data.frame}
 \alias{Head}
 \alias{Head1}
 \alias{Head2}
@@ -25,24 +26,17 @@ Text(x, ...)
 
 \method{Text}{default}(x, ...)
 
-Text_md(x, output = which_output())
+Text_md(x, ...)
 
-Text_table(x, ...)
+\method{Text_md}{default}(x, ...)
+
+\method{Text_md}{character}(x, output = which_output())
+
+\method{Text_md}{data.frame}(x, caption = NULL, note = NULL, ...)
 
 \method{Text}{character}(..., style = 0, char = "-", output = which_output())
 
-\method{Text}{data.frame}(
-  x,
-  ...,
-  style = 0,
-  char = "-",
-  include.levels = TRUE,
-  include.labels = TRUE,
-  include.code = TRUE,
-  output = which_output()
-)
-
-Head(..., style = 3, char = "-")
+Head(..., style = 3, output = which_output())
 
 Head1(...)
 
@@ -56,7 +50,7 @@ Head5(...)
 
 Anmerkung(
   ...,
-  prafix = "Anmerkung",
+  prafix = "Anmerkung: ",
   include.comment = if (is.null(get_opt("include.comment"))) TRUE else
     get_opt("include.comment")
 )
@@ -88,8 +82,6 @@ Sonstige(x, ..., prefix = "Sonstige:")
 Consolen-Ausgabe}
 
 \item{char}{ist nicht zu Verwenden Text Trennzeichen bei Consolen-Ausgabe}
-
-\item{include.levels, include.labels, include.code}{levels mit ausgeben default = FALSE}
 
 \item{prafix}{Anmerkung}
 
@@ -157,18 +149,6 @@ Nachfolgend sind die Freitextantworten den Modulen aus der Tabelle zugeordnet un
 
 Text_md(input)
 
-\dontrun{
-
-m <- data.frame(
-  Item = factor(1:3, 1:3, c("A", "B", "C")),
-  a = (1:3),
-  b = (1:3) * 2,
-  c = (1:3) * 3
-)
-
-m <- stp25tools2::Label(m, a = "Aplha", b = "Barbar", c = "Ciklyn")
-Text(m)
-}
 \dontrun{
 citation_library(base,Hmisc,car,lattice)
 }

@@ -14,6 +14,8 @@
 \alias{Output_split}
 \alias{Output.list}
 \alias{Output.default}
+\alias{wrap_span}
+\alias{wrap_span_symol}
 \alias{Output_kable}
 \alias{Output_kable.list}
 \alias{Output_kable.default}
@@ -55,16 +57,15 @@ Output2(x, ..., note = NULL, header = NULL, output = which_output())
   wrap = get_opt("table", "wrap"),
   wrap_column = TRUE,
   wrap_result = get_opt("table", "wrap_result"),
+  sep_start = "<br>",
+  sep_close = "",
   na.rm = TRUE,
   output = which_output(),
   header = col.names,
   split_header = TRUE,
-  css.table = "padding-left: .5em; padding-right: .2em;",
-  css.cell = "padding-left: .5em; padding-right: .2em;",
-  booktabs = TRUE,
   latex_options = c("hold_position"),
+  booktabs = TRUE,
   linesep = "",
-  align = "l",
   rgroup = attr(x, "rgroup", TRUE),
   n.rgroup = attr(x, "n.rgroup", TRUE),
   ...
@@ -75,6 +76,20 @@ Output_split(x, by, caption = "", ...)
 \method{Output}{list}(x, caption = NULL, note = NULL, output = which_output(), ...)
 
 \method{Output}{default}(x, ...)
+
+wrap_span(
+  string,
+  width = 25,
+  sep_start = "<span style=\\"display: block;\\">",
+  sep_close = "</span>"
+)
+
+wrap_span_symol(
+  x,
+  sep_start = "<span style=\\"display: block;\\">",
+  sep_close = "</span>",
+  symbol3 = ", p"
+)
 
 Output_kable(x, ...)
 
@@ -119,8 +134,7 @@ Output_kable(x, ...)
 
 \item{wrap}{wrap_result Insert line breaks in the tables set_opt(table = list(wrap = TRUE, wrap_result = TRUE))}
 
-\item{css.table, css.cell, align}{htmlTable
-padding-left: .5em; padding-right: .2em;}
+\item{sep_start, sep_close}{Die Methowe wie der wrap erfolgt <br> oder <span style="display: block;">   </span>}
 
 \item{booktabs, latex_options}{kable an Latex     latex_options = c("hold_position"),
 latex_options = "scale_down"}

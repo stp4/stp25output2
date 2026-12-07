@@ -14,7 +14,8 @@ SavePlot(
   save_plot = "pdf",
   output = which_output(),
   res = 72,
-  out.type = "pdf"
+  out.type = "pdf",
+  fig_base64enc = FALSE
 )
 
 SaveGTplot(
@@ -27,7 +28,13 @@ SaveGTplot(
   ...
 )
 
-HTML_IMG(file, caption = file, size = "50\%", output = which_output())
+HTML_IMG(
+  file = system.file("img", "Rlogo.png", package = "png"),
+  caption = "",
+  width = 576,
+  height = 576,
+  output = which_output()
+)
 }
 \arguments{
 \item{caption}{TextAbbildung}
@@ -45,6 +52,8 @@ res=72}
 
 \item{out.type}{name of the output device: can
 be "pdf", or "cairo" dev.copy2pdf}
+
+\item{fig_base64enc}{embedded image einbetten in das HTML}
 }
 \value{
 file name
@@ -119,7 +128,6 @@ cowplot::plot_grid(
 
 
 
-fig-dpi: 300
-
+HTML_IMG()
 
 }

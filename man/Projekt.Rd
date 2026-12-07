@@ -4,25 +4,17 @@
 \alias{Projekt}
 \alias{Rmd_Start}
 \alias{End}
-\alias{End2}
 \alias{Stop}
 \title{Projekt}
 \usage{
-Projekt(myformat = "", Projektname = "Demo", datum = date())
+Projekt(myformat = "", Projektname = "Demo", datum = date(), mywd = getwd())
 
-Rmd_Start(myformat, Projektname, datum)
+Rmd_Start(myformat, Projektname, datum, mywd)
 
 End(
   browser = NA,
   output = options()$prompt[1] == "HTML> ",
   file = HTMLGetFile()
-)
-
-End2(
-  browser = NA,
-  output = options()$prompt[1] == "HTML> ",
-  file = HTMLGetFile(),
-  output.dir = file.path(getwd(), get_opt("html_folder"))
 )
 
 Stop()
@@ -33,6 +25,8 @@ Stop()
 \item{Projektname}{Bezeichnung des Projektes (gilt auch fuer die HTML Seite)}
 
 \item{datum}{Datum zur Dokumentation}
+
+\item{mywd}{character. Working Directory}
 
 \item{browser}{Ie oder Chrome}
 
